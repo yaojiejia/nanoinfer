@@ -41,6 +41,11 @@ def expected_keys(cfg: Qwen3Config) -> set[str]:
     return set(expected_shapes(cfg))
 
 
+def layer_weights(weights: dict[str, torch.Tensor], index: int) -> dict[str, torch.Tensor]:
+    prefix = f"model.layers.{index}."
+    return {name[len(prefix) :]: tensor for name, tensor in weights.items() if name.startswith(prefix)}
+
+
 def load_weights(
     path: Path,
     cfg: Qwen3Config,
