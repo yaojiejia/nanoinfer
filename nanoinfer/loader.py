@@ -50,11 +50,12 @@ def load_weights(
     path: Path,
     cfg: Qwen3Config,
     dtype: torch.dtype = torch.float32,
+    device: str | torch.device = "cpu",
 ) -> dict[str, torch.Tensor]:
     shapes = expected_shapes(cfg)
     expected = set(shapes)
 
-    with safe_open(Path(path), framework="pt") as f:
+    with safe_open(Path(path), framework="pt", device=str(device)) as f:
         actual = set(f.keys())
         if actual != expected:
             raise ValueError(

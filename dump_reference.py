@@ -7,6 +7,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 MODEL_DIR = Path("weights/qwen3-0.6b")
 OUT_PATH = Path("reference.pt")
 PROMPT = "I am a student from New York University."
+MAX_NEW_TOKENS = 20
 
 
 def main() -> None:
@@ -28,6 +29,15 @@ def main() -> None:
             use_cache=False,
             output_hidden_states=True,
             output_attentions=True,
+        )
+
+    with torch.no_grad():
+        greedy_ids = model.generate(
+            ids,
+            attention_mask=torch.ones_like(ids),
+            max_new_tokens=MAX_NEW_TOKENS,
+            do_sample=False,
+            pad_token_id=tokenizer.eos_token_id,
         )
 
     embed = model.model.embed_tokens.weight
@@ -53,6 +63,7 @@ def main() -> None:
             "logits": out.logits,
             "hidden_states": [h.contiguous() for h in out.hidden_states],
             "attentions": [a.contiguous() for a in out.attentions],
+            "greedy_ids": greedy_ids,
             "config": config,
         },
         OUT_PATH,
@@ -64,6 +75,8 @@ def main() -> None:
     print(f"attentions  : {len(out.attentions)} x {tuple(out.attentions[0].shape)}")
     print(f"logits      : {tuple(out.logits.shape)}  argmax(last)={out.logits[0, -1].argmax().item()}")
     print(f"next token  : {tokenizer.decode(out.logits[0, -1].argmax())!r}")
+    print(f"greedy ids  : {greedy_ids.shape[1] - ids.shape[1]} new -> {greedy_ids[0, ids.shape[1]:].tolist()}")
+    print(f"greedy text : {tokenizer.decode(greedy_ids[0, ids.shape[1]:])!r}")
     print(f"wrote {OUT_PATH} ({OUT_PATH.stat().st_size / 1e6:.1f} MB)")
 
 
